@@ -1,20 +1,46 @@
 # HCMUT Planner
 
-Ứng dụng xếp lịch học cho sinh viên: tạo học kỳ, nhập/import các lớp, nhận tối đa ba phương án cô đọng, tự chọn lớp và lưu thời khóa biểu theo từng kỳ.
+Plan a semester around fewer trips to campus. Add the sections you are considering, compare up to three conflict-free timetables, and save a plan for each semester.
 
-Cách gọi trên UI và tài liệu: **HCMUT Planner** là ứng dụng này; **Web đăng kí môn chính thức** là [trang đăng ký môn của trường](https://mybk.hcmut.edu.vn/dkmh/dangKyMonHocForm.action). Trong bản EN, tên thứ hai là **Official course registration website**. Không viết tắt tên ứng dụng thành “Planner” khi chỉ website.
+[Open HCMUT Planner](https://planner.brainstorm-challenge.id.vn/) · [User guide](https://planner.brainstorm-challenge.id.vn/huong-dan) · [Official course registration website](https://mybk.hcmut.edu.vn/dkmh/dangKyMonHocForm.action)
 
-## Stack
+HCMUT Planner is an independent planning tool. It does not register you for courses, reserve seats, or verify your registration status. Complete registration on the official website.
 
-- React 19 + Vite + Tailwind CSS + TypeScript strict.
-- Express 5 + TypeScript: Node.js khi phát triển, Cloudflare Workers ở production.
-- Supabase Auth (email/password, Google OAuth) + PostgreSQL 17 với RLS.
-- Thuật toán chạy trong browser Web Worker; lịch đã lưu là snapshot.
-- Supabase CLI quản lý Docker cho database/Auth local.
+## What you can do
 
-## Chạy local từ đầu
+- **Import or enter sections manually.** Search for a course on the official course registration website, copy the results page, then paste it into HCMUT Planner. Review the course and filter its sections by campus or language before adding them. Each course can have up to 100 section choices.
+- **Plan around full sections.** Seat counts come from your last import and are not live. Enable **Include full sections** to select all matching full sections at once, then deselect any you do not want. The timetable planner can exclude full sections or include them for a backup plan.
+- **Compare timetables.** Lock the sections you want to keep, generate suggestions, or build a timetable by hand. Suggestions pick one section per course, avoid time conflicts, and rank by the number of days on campus. If the search limit is reached, the results are the best found so far, not a guarantee of a global optimum.
+- **Keep plans by semester.** Save a timetable as a snapshot and revisit it after editing your course list. Sign in with email or Google where configured. Vietnamese and light mode are the defaults; you can switch to English or dark mode.
 
-Yêu cầu Node.js 22.12+ (nhánh 22 LTS) hoặc 24 LTS và Docker Desktop đang mở:
+## How it works
+
+Cloudflare Workers serves the **React, Vite, Tailwind CSS, and TypeScript** frontend and the **Express** API on the same domain. In local development, Vite proxies `/api` to Express running on Node.js. Supabase provides authentication and PostgreSQL; the API passes the user's token to the Data API so database row-level security applies.
+
+The browser parses the pasted page and sends only the course and section data you confirm. Timetable suggestions run in a browser Web Worker, not on the API server.
+
+| Path | Responsibility |
+| --- | --- |
+| `apps/web/` | UI, import parser, and browser scheduler worker |
+| `apps/api/` | Express API and Cloudflare Worker entry point |
+| `packages/shared/` | Domain types, validation, and scheduling algorithm |
+| `supabase/` | Local stack configuration and PostgreSQL migrations |
+| `tests/` | Application, Worker, and database tests |
+
+## Run locally
+
+Use Node.js 22.12+ on the 22.x line, or Node.js 24.x, with npm.
+
+**Try the UI without a database:**
+
+```sh
+npm ci
+npm run dev:ui
+```
+
+Open <http://127.0.0.1:5173/?demo=1>. Demo data is in memory and resets on refresh. This mode is available only in development.
+
+**Run the full stack:** Start Docker, then run the following from the repository root:
 
 ```sh
 npm ci
@@ -23,41 +49,18 @@ npm run setup:local
 npm run dev
 ```
 
-Mở **http://127.0.0.1:5173**. Đăng ký tài khoản mới, xác nhận email trong hộp thư local ở **http://127.0.0.1:54324**, rồi tự tạo học kỳ đầu tiên.
+Open <http://127.0.0.1:5173>. Create an account, confirm the email using the [local inbox](http://127.0.0.1:54324), and create your first semester. The local database starts without sample accounts or timetables. See the [local setup guide](docs/local-development.md) for ports, environment variables, and the Worker preview.
 
-Kiểm thử đúng runtime Workers trên máy: chạy `npm run preview:worker`, mở **http://127.0.0.1:8787**. Lệnh này không upload.
-
-Chỉ xem UI, chưa cần database:
+## Tests and deployment
 
 ```sh
-npm run dev:ui
+npm run check           # Tests, TypeScript checks, and builds
+npm run test:worker     # Worker runtime with a mock upstream
+npm run test:supabase   # Requires the local Supabase stack
 ```
 
-Mở **http://127.0.0.1:5173/?demo=1**. Đây chỉ là dữ liệu minh họa trong bộ nhớ, không phải dữ liệu thật.
+GitHub Actions runs CI; it does not deploy to production. Releases are deployed separately to Cloudflare. Follow the [deployment guide](docs/deployment.md) and [Google OAuth setup](docs/google-oauth.md) to configure your own environment.
 
-## Giao diện và ngôn ngữ
+The public `/api/health` endpoint checks whether the Worker is responding. The authenticated `/api/ready` endpoint also checks Auth and Data API access. Rolling back a Worker version does not roll back Supabase data or migrations.
 
-Mặc định là **Sáng · 🇻🇳 VI**, không phụ thuộc giao diện hệ điều hành. Có thể đổi sang Tối hoặc 🇺🇸 EN ở trang đăng nhập, navbar (menu trên điện thoại) và hướng dẫn. Lựa chọn được lưu trên trình duyệt, đồng bộ giữa các tab; không ghi vào tài khoản. Tên môn, mã lớp và nội dung từ HCMUT giữ nguyên. Ảnh minh họa trong hướng dẫn không bị đổi màu theo theme.
-
-Trong dialog “Nhập môn”, link hướng dẫn mở tab mới tại bước thêm môn để giữ nội dung đang dán. Chế độ demo vẫn chỉ dùng dữ liệu trong bộ nhớ dù không còn banner thông báo.
-
-## Cấu trúc
-
-```text
-apps/web/        Frontend TypeScript, giữ UI trắng–xanh HCMUT Planner
-apps/api/        Express API
-packages/shared/ Types, validation và thuật toán
-supabase/        Config local và migration PostgreSQL
-tests/           Kiểm thử
-scripts/         Công cụ cấu hình local
-wrangler.jsonc   Worker entrypoint, static assets, routing và edge rate limit
-docs/            Hướng dẫn
-```
-
-`npm run check` chạy tests, typecheck và build. GitHub Actions đã có CI cho stack mới (code checks + Supabase local/RLS), **chưa có CD/deploy tự động** và chưa chạy trên remote cho bản refactor. Database mới không có tài khoản, môn hoặc lịch được seed sẵn. Google OAuth có callback PKCE riêng nhưng cần credentials/provider; chưa bật mặc định.
-
-Kiến trúc triển khai: **một Cloudflare Worker phục vụ React tĩnh và API Express trên cùng origin; Supabase phục vụ Auth/PostgreSQL**. Không cần VPS, Vercel, Caddy hoặc registry. Docker vẫn dùng cho Supabase local/CI.
-
-Chuẩn bị release: [deployment từ đầu](docs/deployment.md), [production readiness](docs/production-readiness.md), [Google OAuth từ đầu](docs/google-oauth.md), [security](SECURITY.md). Chưa phát hành license cho bản refactor. Bản release giữ ảnh hướng dẫn gốc cần bật opt-in rõ ràng; file nguồn không được che bởi CSS.
-
-Xem [hướng dẫn phát triển local](docs/local-development.md) để biết ports, cấu hình environment, OAuth và integration tests. Ảnh cho trang `/huong-dan` đặt tại [apps/web/src/assets/guide](apps/web/src/assets/guide/README.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines and [SECURITY.md](SECURITY.md) for security reporting.
