@@ -1,0 +1,24 @@
+{
+  "name": "HCMUT Planner",
+  "short_name": "HCMUT Planner",
+  "description": "Sắp xếp thời khóa biểu gọn và phù hợp cho sinh viên HCMUT.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#0756CF",
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

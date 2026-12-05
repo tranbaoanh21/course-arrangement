@@ -1,0 +1,3 @@
+# Local `wrangler dev` only. `npm run setup:local` can create .dev.vars.
+SUPABASE_URL=http://127.0.0.1:54321
+SUPABASE_PUBLISHABLE_KEY=replace_with_local_publishable_key

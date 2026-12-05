@@ -1,72 +1,63 @@
-# Lịch Gọn
+# HCMUT Planner
 
-Ứng dụng full-stack giúp sinh viên nhập các lớp có thể đăng ký và nhận ba thời khóa biểu cô đọng nhất.
+Ứng dụng xếp lịch học cho sinh viên: tạo học kỳ, nhập/import các lớp, nhận tối đa ba phương án cô đọng, tự chọn lớp và lưu thời khóa biểu theo từng kỳ.
 
-## Công nghệ
+Cách gọi trên UI và tài liệu: **HCMUT Planner** là ứng dụng này; **Web đăng kí môn chính thức** là [trang đăng ký môn của trường](https://mybk.hcmut.edu.vn/dkmh/dangKyMonHocForm.action). Trong bản EN, tên thứ hai là **Official course registration website**. Không viết tắt tên ứng dụng thành “Planner” khi chỉ website.
 
-- React + Vite + Tailwind CSS
-- Express
-- MySQL
-- JWT trong cookie HTTP-only và bcrypt
+## Stack
 
-## Chạy dự án
+- React 19 + Vite + Tailwind CSS + TypeScript strict.
+- Express 5 + TypeScript: Node.js khi phát triển, Cloudflare Workers ở production.
+- Supabase Auth (email/password, Google OAuth) + PostgreSQL 17 với RLS.
+- Thuật toán chạy trong browser Web Worker; lịch đã lưu là snapshot.
+- Supabase CLI quản lý Docker cho database/Auth local.
 
-Yêu cầu Node.js 20+, npm và MySQL 8. Nếu dùng Docker:
+## Chạy local từ đầu
 
-```bash
-docker compose up -d
-npm install
+Yêu cầu Node.js 22.12+ (nhánh 22 LTS) hoặc 24 LTS và Docker Desktop đang mở:
+
+```sh
+npm ci
+npm run db:start
+npm run setup:local
 npm run dev
 ```
 
-Mở `http://127.0.0.1:5173`. API chạy ở `http://localhost:4000`.
+Mở **http://127.0.0.1:5173**. Đăng ký tài khoản mới, xác nhận email trong hộp thư local ở **http://127.0.0.1:54324**, rồi tự tạo học kỳ đầu tiên.
 
-Nếu dùng MySQL cài trực tiếp, chạy file `server/database/schema.sql`, sau đó sao chép `server/.env.example` thành `server/.env` và cập nhật thông tin kết nối.
+Kiểm thử đúng runtime Workers trên máy: chạy `npm run preview:worker`, mở **http://127.0.0.1:8787**. Lệnh này không upload.
 
-## Luồng chính
+Chỉ xem UI, chưa cần database:
 
-1. Đăng ký hoặc đăng nhập.
-2. Chọn **Import từ HCMUT**, query một môn trên trang đăng ký rồi copy toàn bộ trang để hệ thống đọc mã lớp, thứ và tiết học. Văn bản gốc chỉ được xử lý trên trình duyệt, không được gửi lên server. Vẫn có thể thêm môn thủ công.
-3. Khi import, lớp đã đủ sĩ số bị loại khỏi thuật toán. Lớp đã nằm trong danh sách đăng ký của sinh viên vẫn được giữ kể cả khi ảnh chụp danh sách query hiển thị đã đủ.
-4. Mỗi lớp có thể có một hoặc nhiều buổi, nhập bằng tiết bắt đầu–kết thúc từ tiết 2 đến tiết 12. Hệ thống tự đổi sang giờ theo công thức `X + 5:00` đến `Y + 5:50`.
-5. Chọn **Tạo 3 phương án** để hệ thống loại lịch trùng giờ và xếp theo:
-   - số ngày học tăng dần;
-   - tổng thời gian trống tăng dần.
-6. Có thể chuyển sang **Tự chọn lớp**, nhấn từng lớp để xem trực tiếp trên thời khóa biểu.
-7. Lưu phương án mong muốn vào tài khoản.
-
-## Các lệnh
-
-```bash
-npm run dev     # chạy frontend và backend
-npm run build   # build frontend
-npm run test    # kiểm thử thuật toán xếp lịch
-npm run check   # chạy toàn bộ test và production build
+```sh
+npm run dev:ui
 ```
 
-## Chuẩn bị production
+Mở **http://127.0.0.1:5173/?demo=1**. Đây chỉ là dữ liệu minh họa trong bộ nhớ, không phải dữ liệu thật.
 
-Ứng dụng được thiết kế để frontend và API chạy cùng một domain. Khi `NODE_ENV=production`, Express tự phục vụ thư mục `client/dist` và mọi request API vẫn đi qua `/api`.
+## Giao diện và ngôn ngữ
 
-1. Tạo MySQL production và chạy `server/database/schema.sql` một lần.
-2. Khai báo các biến theo `server/.env.production.example` trong phần secret/environment của nền tảng deploy.
-3. Tạo `JWT_SECRET` ngẫu nhiên có ít nhất 32 ký tự; không dùng secret local.
-4. Đặt `CLIENT_ORIGIN` thành đúng URL HTTPS production.
-5. Ngoại lệ khóa lớp theo tài khoản là tùy chọn. Trên production, chỉ bật bằng cặp `SCHEDULE_OVERRIDE_EMAIL` và `REQUIRED_SECTIONS`; không ghi email cá nhân vào source code.
-6. Chạy `npm run check` trước mỗi lần deploy.
+Mặc định là **Sáng · 🇻🇳 VI**, không phụ thuộc giao diện hệ điều hành. Có thể đổi sang Tối hoặc 🇺🇸 EN ở trang đăng nhập, navbar (menu trên điện thoại) và hướng dẫn. Lựa chọn được lưu trên trình duyệt, đồng bộ giữa các tab; không ghi vào tài khoản. Tên môn, mã lớp và nội dung từ HCMUT giữ nguyên. Ảnh minh họa trong hướng dẫn không bị đổi màu theo theme.
 
-Có thể build một container production bằng `Dockerfile` ở thư mục gốc. `docker-compose.yml` chỉ dành cho phát triển local; mật khẩu trong file này không được dùng trên production.
+Trong dialog “Nhập môn”, link hướng dẫn mở tab mới tại bước thêm môn để giữ nội dung đang dán. Chế độ demo vẫn chỉ dùng dữ liệu trong bộ nhớ dù không còn banner thông báo.
 
-Phương án miễn phí được khuyến nghị cho nhóm người dùng nhỏ là **Render Free + TiDB Cloud Starter**. Xem hướng dẫn từng bước tại [`docs/deployment-render-tidb.md`](docs/deployment-render-tidb.md). `render.yaml` sẽ tạo một web service Docker, sinh `JWT_SECRET` và hỏi thông tin kết nối database mà không ghi secret vào GitHub.
-
-Các chức năng cần dịch vụ bên ngoài và chưa nằm trong MVP: xác minh email, quên mật khẩu, sao lưu database tự động và giám sát lỗi production.
-
-## Cấu trúc chính
+## Cấu trúc
 
 ```text
-client/src/components/       Giao diện và thời khóa biểu
-server/src/routes/           REST API
-server/src/services/         Thuật toán xếp lịch
-server/database/schema.sql   Schema MySQL
-server/test/                 Kiểm thử thuật toán
+apps/web/        Frontend TypeScript, giữ UI trắng–xanh HCMUT Planner
+apps/api/        Express API
+packages/shared/ Types, validation và thuật toán
+supabase/        Config local và migration PostgreSQL
+tests/           Kiểm thử
+scripts/         Công cụ cấu hình local
+wrangler.jsonc   Worker entrypoint, static assets, routing và edge rate limit
+docs/            Hướng dẫn
 ```
+
+`npm run check` chạy tests, typecheck và build. GitHub Actions đã có CI cho stack mới (code checks + Supabase local/RLS), **chưa có CD/deploy tự động** và chưa chạy trên remote cho bản refactor. Database mới không có tài khoản, môn hoặc lịch được seed sẵn. Google OAuth có callback PKCE riêng nhưng cần credentials/provider; chưa bật mặc định.
+
+Kiến trúc triển khai: **một Cloudflare Worker phục vụ React tĩnh và API Express trên cùng origin; Supabase phục vụ Auth/PostgreSQL**. Không cần VPS, Vercel, Caddy hoặc registry. Docker vẫn dùng cho Supabase local/CI.
+
+Chuẩn bị release: [deployment từ đầu](docs/deployment.md), [production readiness](docs/production-readiness.md), [Google OAuth từ đầu](docs/google-oauth.md), [security](SECURITY.md). Chưa phát hành license cho bản refactor. Bản release giữ ảnh hướng dẫn gốc cần bật opt-in rõ ràng; file nguồn không được che bởi CSS.
+
+Xem [hướng dẫn phát triển local](docs/local-development.md) để biết ports, cấu hình environment, OAuth và integration tests. Ảnh cho trang `/huong-dan` đặt tại [apps/web/src/assets/guide](apps/web/src/assets/guide/README.md).
