@@ -38,12 +38,17 @@ test('UI and guide copy distinguish HCMUT Planner from the official registration
 test('all documentation screenshots have a unique, valid PNG source', () => {
   const directory = new URL('../apps/web/src/assets/guide/', import.meta.url);
   const files = readdirSync(directory);
-  for (const key of ['01-dang-nhap', '02-hoc-ky', '03-them-mon', '03-dan-vao-planner', '04-xep-lich', '05-tu-chon', '06-luu-lich']) {
+  for (const key of ['01-dang-nhap', 'mybk-dang-ky-mon', 'mybk-dot-dang-ky', 'mybk-dang-ky-hieu-chinh', '03-them-mon', '03-dan-vao-planner', '04-xep-lich', '05-tu-chon', '06-luu-lich']) {
     assert.deepEqual(files.filter(name => name.startsWith(`${key}.`)), [`${key}.png`]);
     const png = readFileSync(new URL(`${key}.png`, directory));
     assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
     assert.ok(png.readUInt32BE(16) > 0 && png.readUInt32BE(20) > 0);
   }
+});
+test('the MyBK registration round screenshot has its header removed from the bitmap', () => {
+  const png = readFileSync(new URL('../apps/web/src/assets/guide/mybk-dot-dang-ky.png', import.meta.url));
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [3434, 1426]);
+  assert.equal(guideImageFrames['mybk-dot-dang-ky'], undefined);
 });
 test('guide crops match their source images and do not depend on a UI mask for the student number', () => {
   for (const [key, frame] of Object.entries(guideImageFrames)) {

@@ -1,6 +1,6 @@
 import { usePreferences } from '../lib/PreferencesProvider.js';
 import { useEffect, useState, type KeyboardEvent } from 'react';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import Brand from '../components/Brand.js';
 import AppearanceControls from '../components/AppearanceControls.js';
 import GuideScreenshot from '../components/GuideScreenshot.js';
@@ -152,18 +152,20 @@ function GuideContent({ preview = false }: { preview?: boolean }) {
             </div>
           </article>
           <article hidden={activeTab !== 'cach-su-dung'} role="tabpanel" id="doc-panel-cach-su-dung" aria-labelledby="doc-tab-cach-su-dung" tabIndex={0} className="rounded-sm">
-            <h2 className="mb-3 text-2xl font-semibold tracking-tight text-ink">{t("Xếp lịch trong sáu bước")}</h2>
-            <p className="mb-8 text-sm leading-7 text-slate-600">{t("Chỉ cần danh sách những môn bạn định học và các lớp có thể đăng ký.")}</p>
+            <h2 className="mb-8 text-2xl font-semibold tracking-tight text-ink">{t("Xếp lịch từng bước")}</h2>
             {guideSections.map((section, index) => (
               <section key={section.id} id={section.id} className="mb-10 scroll-mt-36 sm:scroll-mt-24 border-b border-slate-200 pb-10 last:mb-0 last:border-0">
                 <div className="flex items-center gap-3">
                   <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-sm font-semibold text-brand-fg" aria-hidden="true">{index + 1}</span>
                   <h2 className="text-xl font-semibold tracking-tight text-ink">{t(section.title)}</h2>
                 </div>
-                <p className="mt-4 max-w-[62ch] text-sm leading-7 text-slate-600">{t(section.description)}</p>
-                <ol className="mt-4 max-w-[62ch] list-decimal space-y-2 pl-5 text-sm leading-7 text-slate-700 marker:tabular-nums marker:text-slate-400">
+                <p className="mt-4 max-w-[62ch] text-sm leading-7 text-slate-600">
+                  {section.link && <><a href={section.link.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-brand-fg underline underline-offset-4">{t(section.link.label)}<ArrowUpRight size={14} aria-hidden="true" /></a>{' '}</>}
+                  {t(section.description)}
+                </p>
+                {section.steps && <ol className="mt-4 max-w-[62ch] list-decimal space-y-2 pl-5 text-sm leading-7 text-slate-700 marker:tabular-nums marker:text-slate-400">
                   {section.steps.map((step) => <li key={step} className="pl-1">{t(step)}</li>)}
-                </ol>
+                </ol>}
                 {section.note && <p className="mt-5 max-w-[62ch] rounded-lg border border-blue-100 bg-brand-soft px-4 py-3 text-sm leading-6 text-slate-700">{t(section.note)}</p>}
                 {section.alternative && <p className="mt-4 max-w-[62ch] text-sm leading-7 text-slate-600">{t(section.alternative)}</p>}
                 <GuideScreenshot src={findGuideImage(section.imageKey)} alt={t(section.imageAlt)} imageKey={section.imageKey} caption={section.id === 'them-mon' ? t("Bước 1. Sao chép từ Web đăng kí môn chính thức") : undefined} />

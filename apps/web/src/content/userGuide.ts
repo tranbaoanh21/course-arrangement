@@ -9,36 +9,48 @@ export function findGuideImage(key: string) {
   return Object.entries(images).find(([path]) => path.split('/').pop()?.replace(/\.[^.]+$/, '') === key)?.[1] || null;
 }
 
-export const guideSections = [
+interface GuideSection {
+  id: string;
+  title: string;
+  imageKey: string;
+  imageAlt: string;
+  description: string;
+  link?: { label: string; href: string };
+  steps?: string[];
+  note?: string;
+  alternative?: string;
+}
+
+export const guideSections: readonly GuideSection[] = [
   {
     id: 'tai-khoan', title: 'Đăng nhập', imageKey: '01-dang-nhap',
-    description: 'Đăng nhập để lưu môn và lịch học, rồi xem lại trên thiết bị khác.',
-    steps: [
-      'Chọn “Đăng ký”, nhập tên, email và mật khẩu nếu bạn chưa có tài khoản.',
-      'Mở email xác nhận và nhấn vào liên kết trong thư. Sau đó quay lại đăng nhập.',
-      'Nếu đăng nhập Google đã được bật, bạn có thể chọn “Tiếp tục với Google” thay cho email và mật khẩu.',
-    ],
+    description: 'Trên HCMUT Planner, chọn “Tiếp tục với Google” (khuyến khích).',
     imageAlt: 'Màn hình đăng nhập HCMUT Planner với lựa chọn Google và email',
   },
   {
-    id: 'hoc-ky', title: 'Tạo và chọn học kỳ', imageKey: '02-hoc-ky',
-    description: 'Chọn kỳ bạn muốn xếp lịch. Môn và lịch của các kỳ không bị lẫn với nhau.',
-    steps: [
-      'Chọn “Tạo học kỳ” ở phía trên trang.',
-      'Nhập mã học kỳ, ví dụ 262 hoặc HK262, rồi chọn “Tạo học kỳ”.',
-      'Khi cần xem kỳ khác, chọn lại trong danh sách học kỳ.',
-    ],
-    imageAlt: 'Ô chọn học kỳ và hộp thoại tạo học kỳ mới',
+    id: 'mo-mybk', title: 'Vào mục đăng ký môn học', imageKey: 'mybk-dang-ky-mon',
+    link: { label: 'Mở MyBK', href: 'https://mybk.hcmut.edu.vn/my/index.action' },
+    description: 'rồi chọn “1. Đăng ký Môn học” trong “Ứng dụng cho sinh viên”.',
+    imageAlt: 'MyBK: mục 1. Đăng ký Môn học trong Ứng dụng cho sinh viên',
+  },
+  {
+    id: 'chon-dot-dang-ky', title: 'Chọn đợt đăng ký', imageKey: 'mybk-dot-dang-ky',
+    description: 'Chọn mã đợt có đuôi _D2 của học kỳ cần xếp, ví dụ HK262_D2.',
+    imageAlt: 'Danh sách đợt đăng ký môn học và mục HK262_D2',
+  },
+  {
+    id: 'mo-dang-ky-hieu-chinh', title: 'Mở trang đăng ký/hiệu chỉnh', imageKey: 'mybk-dang-ky-hieu-chinh',
+    description: 'Lướt xuống cuối trang, rồi bấm “ĐĂNG KÝ/ HIỆU CHỈNH”.',
+    imageAlt: 'Nút ĐĂNG KÝ/ HIỆU CHỈNH ở cuối trang đăng ký môn học',
   },
   {
     id: 'them-mon', title: 'Thêm môn và các lớp', imageKey: '03-them-mon',
     description: 'Mở sẵn HCMUT Planner và Web đăng kí môn chính thức ở hai tab.',
     steps: [
-      'Trong HCMUT Planner: chọn học kỳ → “Môn học” → “Nhập môn”.',
-      'Sang Web đăng kí môn chính thức: nhập mã môn → Enter → mở danh sách lớp.',
+      'Trên Web đăng kí môn chính thức, nhập mã môn → Enter → mở danh sách lớp.',
       'Nhấn ra ngoài ô tìm kiếm, rồi Ctrl + A → Ctrl + C để sao chép cả trang.',
-      'Quay lại HCMUT Planner: dán vào ô nội dung bằng Ctrl + V → “Xem danh sách lớp” để nhận diện môn và lịch học.',
-      'Kiểm tra kết quả, lọc cơ sở/ngôn ngữ nếu cần → “Thêm … lớp”. Lặp lại cho môn tiếp theo.',
+      'Quay lại HCMUT Planner, tạo hoặc chọn học kỳ (ví dụ HK262) → “Môn học” → “Nhập môn”.',
+      'Dán bằng Ctrl + V → “Xem danh sách lớp”. Kiểm tra kết quả, rồi bấm “Thêm … lớp”.',
     ],
     note: 'Trên Mac, dùng ⌘ thay cho Ctrl. Sao chép cả phần “Phiếu đăng ký”, không cần xóa các môn đã đăng ký.',
     alternative: 'Muốn nhập tay? Chọn “Thêm thủ công”, rồi điền môn, lớp, thứ và tiết học.',
