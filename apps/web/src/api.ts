@@ -71,5 +71,6 @@ export const api = {
   },
   getSchedules: (semester: string) => request<{ schedules: SavedSchedule[] }>(`/schedules?semester=${encodeURIComponent(semester)}`),
   saveSchedule: (input: ScheduleInput) => request<{ schedule: SavedSchedule }>('/schedules', post(input)),
+  renameSchedule: (id: number, name: string) => request<{ schedule: Pick<SavedSchedule, 'id' | 'name'> }>(`/schedules/${id}`, { ...post({ name }), method: 'PATCH' }),
   deleteSchedule: (id: number) => request<void>(`/schedules/${id}`, { method: 'DELETE' }),
 };

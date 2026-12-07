@@ -108,6 +108,26 @@ test('save rejects overlaps, repeated IDs and another semester', async () => {
     await fails('select public.planner_save_schedule($1)', [body], /Không tìm thấy học kỳ/);
   } finally { await db.query('rollback'); }
 });
+test('rename is restricted to the owner and cannot change the snapshot or move the schedule', async () => {
+  await asUser();
+  try {
+    const course = await write();
+    const saved = (await db.query('select public.planner_save_schedule($1) r', [{ semester: 'HK262', name: 'Lịch A', mode: 'AUTO', sectionIds: [course.sections[0].id] }])).rows[0].r;
+    const { rows: [before] } = await db.query('select * from public.schedules where id=$1', [saved.id]);
+    await fails("update public.schedules set name='  ' where id=$1", [saved.id], /check constraint/);
+    await fails('update public.schedules set name=$1 where id=$2', ['x'.repeat(101), saved.id], /check constraint/);
+    await fails('update public.schedules set user_id=$1 where id=$2', [b, saved.id], /permission denied/);
+    await fails('update public.schedules set semester_id=semester_id where id=$1', [saved.id], /permission denied/);
+    await fails("update public.schedules set name='Lịch B', study_days=6 where id=$1", [saved.id], /permission denied/);
+    await db.query("select set_config('request.jwt.claim.sub', $1, true)", [b]);
+    assert.equal((await db.query("update public.schedules set name='Lịch khác' where id=$1", [saved.id])).rowCount, 0);
+    assert.equal((await db.query('delete from public.schedules where id=$1', [saved.id])).rowCount, 0);
+    await db.query("select set_config('request.jwt.claim.sub', $1, true)", [a]);
+    const updated = await db.query("update public.schedules set name='Lịch B' where id=$1 returning *", [saved.id]);
+    assert.deepEqual(updated.rows, [{ ...before, name: 'Lịch B' }]);
+    assert.equal((await db.query('delete from public.schedules where id=$1', [saved.id])).rowCount, 1);
+  } finally { await db.query('rollback'); }
+});
 test('definer save cannot read or save another user sections', async () => {
   await asUser();
   try {

@@ -101,3 +101,15 @@ test('demo semesters and saved snapshots remain isolated', async () => {
   await req('/semesters', { method: 'POST', body: JSON.stringify({ name: 'HK271' }) });
   assert.deepEqual(await req('/courses?semester=HK271'), { courses: [] });
 });
+test('demo rename persists only the label until the schedule is deleted', async () => {
+  const req = createDemoRequest();
+  const [schedule] = createDemoData().get('HK262')!.schedules;
+  const path = `/schedules/${schedule.id}`;
+  await assert.rejects(req(path, { method: 'PATCH', body: JSON.stringify({ name: '  ' }) }), /ít nhất 2 ký tự/);
+  assert.deepEqual(await req(path, { method: 'PATCH', body: JSON.stringify({ name: ' Lịch dự phòng ' }) }), {
+    schedule: { id: schedule.id, name: 'Lịch dự phòng' },
+  });
+  assert.deepEqual(await req('/schedules?semester=HK262'), { schedules: [{ ...schedule, name: 'Lịch dự phòng' }] });
+  await req(path, { method: 'DELETE' });
+  assert.deepEqual(await req('/schedules?semester=HK262'), { schedules: [] });
+});

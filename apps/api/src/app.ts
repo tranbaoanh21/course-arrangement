@@ -6,7 +6,7 @@ import { rateLimit } from 'express-rate-limit';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { AppError, type Course, type SavedSchedule } from '@planner/shared/types';
 import { isPrivilegedKey } from '@planner/shared/keys';
-import { courseImportSchema, courseSchema, parseOrThrow, scheduleSchema, semesterSchema } from '@planner/shared/validation';
+import { courseImportSchema, courseSchema, parseOrThrow, scheduleNameSchema, scheduleSchema, semesterSchema } from '@planner/shared/validation';
 import type { Settings } from './config.js';
 import { timeoutFetch } from './upstream.js';
 
@@ -46,7 +46,7 @@ export function createApp(settings: Settings, authenticate?: Authenticate) {
       if (!origin || settings.corsOrigins?.includes(origin)) done(null, Boolean(origin));
       else done(new AppError('Nguồn truy cập chưa được cho phép.', 403));
     },
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Authorization', 'Content-Type'],
     exposedHeaders: ['X-Request-Id', 'RateLimit', 'Retry-After'],
     credentials: false,
@@ -147,6 +147,15 @@ export function createApp(settings: Settings, authenticate?: Authenticate) {
     const { data, error } = await db.rpc('planner_save_schedule', { p_input: input });
     if (error) fromDatabase(error);
     res.status(201).json({ schedule: data });
+  });
+  app.patch('/api/schedules/:id', async (req, res) => {
+    const scheduleId = id(req);
+    const input = parseOrThrow(scheduleNameSchema, req.body);
+    const { db, userId } = res.locals.context as Context;
+    const { data, error } = await db.from('schedules').update(input).eq('id', scheduleId).eq('user_id', userId).select('id,name').maybeSingle();
+    if (error) fromDatabase(error);
+    if (!data) throw new AppError('Không tìm thấy lịch.', 404);
+    res.json({ schedule: data });
   });
   app.delete('/api/schedules/:id', async (req, res) => {
     const scheduleId = id(req);

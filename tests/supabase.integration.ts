@@ -63,13 +63,23 @@ test('real Supabase auth, API isolation, SQL validation, snapshots and sign-out'
     response = await fetch(`${base}/schedules`, { method: 'POST', headers: headers(), body: JSON.stringify({ semester: 'HK262', name: 'Lịch A', mode: 'AUTO', sectionIds: [course.sections[0].id], gapMinutes: -10 }) });
     assert.equal(response.status, 201, await response.clone().text());
     const { schedule } = await response.json(); assert.equal(schedule.gapMinutes, 0);
-    const directSnapshotWrite = await clients[0].from('schedules').update({ name: 'Tampered' }).eq('id', schedule.id);
+    const foreignRename = await clients[1].from('schedules').update({ name: 'Tampered' }).eq('id', schedule.id).select('id');
+    assert.ifError(foreignRename.error); assert.deepEqual(foreignRename.data, []);
+    const renameBody = JSON.stringify({ name: ' Lịch đã đổi tên ' });
+    response = await fetch(`${base}/schedules/${schedule.id}`, { method: 'PATCH', headers: headers(tokens[1]), body: renameBody });
+    assert.equal(response.status, 404);
+    response = await fetch(`${base}/schedules/${schedule.id}`, { method: 'PATCH', headers: headers(), body: renameBody });
+    assert.equal(response.status, 200, await response.clone().text());
+    assert.deepEqual(await response.json(), { schedule: { id: schedule.id, name: 'Lịch đã đổi tên' } });
+    const directSnapshotWrite = await clients[0].from('schedules').update({ sections: [] }).eq('id', schedule.id);
     assert.equal(directSnapshotWrite.error?.code, '42501');
     const directSnapshotInsert = await clients[0].from('schedules').insert({ user_id: ids[0], semester_id: ownSemester.data!.id, name: 'Fake', mode: 'AUTO', study_days: 0, gap_minutes: 0, sections: [] });
     assert.equal(directSnapshotInsert.error?.code, '42501');
     response = await fetch(`${base}/courses/${course.id}`, { method: 'DELETE', headers: headers() }); assert.equal(response.status, 204);
     response = await fetch(`${base}/schedules?semester=HK262`, { headers: headers() });
-    assert.deepEqual((await response.json()).schedules[0].sections, schedule.sections);
+    const renamed = (await response.json()).schedules[0];
+    assert.deepEqual(renamed, { ...schedule, name: 'Lịch đã đổi tên', createdAt: renamed.createdAt });
+    response = await fetch(`${base}/schedules/${schedule.id}`, { method: 'DELETE', headers: headers() }); assert.equal(response.status, 204);
     response = await fetch(`${base}/semesters`, { headers: headers('invalid-jwt') }); assert.equal(response.status, 401);
     // Limits are enforced even when requests bypass Express entirely.
     const fill = await clients[1].from('semesters').insert(Array.from({ length: 28 }, (_, n) => ({ user_id: ids[1], name: `HK${String(n).padStart(3, '0')}` })));

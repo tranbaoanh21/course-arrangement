@@ -12,6 +12,7 @@ const db = {
     const query = {
       select(...args: unknown[]) { calls.push({ table, operation: 'select', args }); return query; },
       insert(...args: unknown[]) { calls.push({ table, operation: 'insert', args }); return query; },
+      update(...args: unknown[]) { calls.push({ table, operation: 'update', args }); return query; },
       delete() { calls.push({ table, operation: 'delete', args: [] }); return query; },
       eq(...args: unknown[]) { calls.push({ table, operation: 'eq', args }); return query; },
       order(...args: unknown[]) { calls.push({ table, operation: 'order', args }); return query; },
@@ -88,6 +89,29 @@ test('save forwards IDs only, not user-supplied snapshot or metrics', async () =
   const res = await fetch(`${base}/schedules`, { method: 'POST', headers, body: JSON.stringify({ semester: 'HK262', name: 'Lịch A', mode: 'AUTO', sectionIds: [1], sections: [{ evil: true }], studyDays: 0, gapMinutes: -9 }) });
   assert.equal(res.status, 201);
   assert.deepEqual(calls[0].args, [{ p_input: { semester: 'HK262', name: 'Lịch A', mode: 'AUTO', sectionIds: [1] } }]);
+});
+test('rename changes only the name and is scoped to the verified account', async () => {
+  calls = []; result = { data: { id: 3, name: 'Lịch B' }, error: null };
+  const res = await fetch(`${base}/schedules/3`, { method: 'PATCH', headers, body: JSON.stringify({ name: ' Lịch B ', user_id: 'other', sections: [], study_days: 6 }) });
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { schedule: { id: 3, name: 'Lịch B' } });
+  assert.deepEqual(calls, [
+    { table: 'schedules', operation: 'update', args: [{ name: 'Lịch B' }] },
+    { table: 'schedules', operation: 'eq', args: ['id', 3] },
+    { table: 'schedules', operation: 'eq', args: ['user_id', 'user-a'] },
+    { table: 'schedules', operation: 'select', args: ['id,name'] },
+  ]);
+});
+test('rename rejects invalid names and treats inaccessible schedules as not found', async () => {
+  calls = [];
+  for (const name of ['  ', 'x', 'x'.repeat(101)]) {
+    const res = await fetch(`${base}/schedules/3`, { method: 'PATCH', headers, body: JSON.stringify({ name }) });
+    assert.equal(res.status, 400);
+  }
+  assert.equal(calls.length, 0);
+  result = { data: null, error: null };
+  const res = await fetch(`${base}/schedules/3`, { method: 'PATCH', headers, body: JSON.stringify({ name: 'Lịch B' }) });
+  assert.equal(res.status, 404);
 });
 test('rejects invalid resource IDs before accessing storage', async () => {
   calls = [];

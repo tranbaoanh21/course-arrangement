@@ -84,8 +84,11 @@ export const generateSchema = z.object({
   lockedSectionIds: z.array(z.coerce.number().int().positive()).max(30).optional().default([]),
 });
 
-export const scheduleSchema = z.object({
+export const scheduleNameSchema = z.object({
   name: z.string().trim().min(2, 'Tên lịch cần ít nhất 2 ký tự.').max(100, 'Tên lịch không quá 100 ký tự.'),
+});
+
+export const scheduleSchema = scheduleNameSchema.extend({
   semester: z.string().trim().toUpperCase().regex(/^HK\d{3}$/),
   mode: z.enum(['AUTO', 'MANUAL']),
   sectionIds: z.array(z.coerce.number().int().positive()).min(1).max(30),

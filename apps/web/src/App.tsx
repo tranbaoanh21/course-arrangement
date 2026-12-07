@@ -223,6 +223,11 @@ export default function App() {
     setSchedules(result.schedules);
   }
 
+  async function renameSchedule(id: number, name: string) {
+    const { schedule } = await api.renameSchedule(id, name);
+    setSchedules((current) => current.map((item) => item.id === schedule.id ? { ...item, name: schedule.name } : item));
+  }
+
   if (user === undefined) {
     return (
       <div className="grid min-h-screen place-items-center bg-paper">
@@ -371,6 +376,7 @@ export default function App() {
             semester={semester}
             loading={workspaceLoading}
             onOpenPlanner={() => openPage("planner")}
+            onRename={renameSchedule}
             onDelete={(schedule) => requestDelete("schedule", schedule)}
           />
         )}

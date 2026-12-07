@@ -1,5 +1,5 @@
 import { applyLockedSections, generateCompactSchedules, getScheduleMetrics, sectionConflicts } from '@planner/shared/scheduler';
-import { courseImportSchema, courseSchema, generateSchema, parseOrThrow, scheduleSchema } from '@planner/shared/validation';
+import { courseImportSchema, courseSchema, generateSchema, parseOrThrow, scheduleNameSchema, scheduleSchema } from '@planner/shared/validation';
 import { createDemoData, DEMO_USER } from './fixtures.js';
 import { normalizeSemester } from '../utils/semester.js';
 import type { Course } from '@planner/shared/types';
@@ -106,11 +106,17 @@ export function createDemoRequest() {
       const schedule = { ...input, id: nextId++, sections: structuredClone(sections), ...getScheduleMetrics(sections) };
       workspace.schedules.unshift(schedule);
       result = { schedule };
-    } else if (/^\/schedules\/\d+$/.test(resource) && method === 'DELETE') {
+    } else if (/^\/schedules\/\d+$/.test(resource) && (method === 'DELETE' || method === 'PATCH')) {
       const id = Number(resource.split('/').pop());
       const workspace = [...data.values()].find((item) => item.schedules.some((schedule) => schedule.id === id));
       if (!workspace) fail('Không tìm thấy lịch.', 404);
-      workspace.schedules = workspace.schedules.filter((schedule) => schedule.id !== id);
+      if (method === 'DELETE') {
+        workspace.schedules = workspace.schedules.filter((schedule) => schedule.id !== id);
+      } else {
+        const { name } = parseOrThrow(scheduleNameSchema, body);
+        workspace.schedules = workspace.schedules.map((schedule) => schedule.id === id ? { ...schedule, name } : schedule);
+        result = { schedule: { id, name } };
+      }
     } else fail('Không tìm thấy thao tác trong bản xem thử.', 404);
 
     return result ? structuredClone(result) : null;
