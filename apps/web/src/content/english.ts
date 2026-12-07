@@ -67,6 +67,7 @@ export const english: Record<string, string> = {
   'Email này đã có tài khoản. Bạn có thể chuyển sang đăng nhập.': 'An account already exists for this email. Try signing in.',
   'Mật khẩu chưa đủ mạnh. Hãy dùng ít nhất 8 ký tự, kết hợp chữ và số.': 'Use a stronger password with at least 8 characters, combining letters and numbers.',
   'Bạn vừa yêu cầu gửi nhiều email. Đợi một lúc rồi thử lại và kiểm tra cả thư rác.': 'Too many emails were requested. Wait a little before trying again, and check your spam folder.',
+  'Hãy chọn Tiếp tục với Google': 'Choose “Continue with Google”',
   'Bạn vừa thử quá nhiều lần. Đợi một lúc rồi thử lại.': 'Too many attempts. Wait a little and try again.',
   'Hiện chưa thể tạo tài khoản mới. Vui lòng thử lại sau.': 'Sign-ups are currently unavailable. Please try again later.',
   'Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại để tiếp tục.': 'Your session has expired. Sign in again to continue.',

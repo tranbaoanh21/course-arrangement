@@ -37,7 +37,7 @@ export const api = {
     if (isDemo) return request('/auth/signup', post(input));
     const form = parseOrThrow(signupSchema, input);
     const { data, error } = await getSupabase().auth.signUp({ email: form.email, password: form.password, options: { data: { full_name: form.fullName }, emailRedirectTo: `${window.location.origin}/auth/callback` } });
-    if (error) throw new AppError(authErrorMessage(error, 'signup'), error.status ?? 400);
+    if (error) throw new AppError(authErrorMessage(error, 'signup', { googleAvailable: isGoogleAuthEnabled }), error.status ?? 400);
     return data.session && data.user ? { user: toAppUser(data.user) } : { user: null, message: 'Kiểm tra email và nhấn vào liên kết xác nhận để hoàn tất đăng ký. Nếu đã có tài khoản, bạn có thể đăng nhập.' };
   },
   login: async (input: Credentials): Promise<AuthResult> => {

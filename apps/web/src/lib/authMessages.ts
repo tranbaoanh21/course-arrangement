@@ -21,8 +21,9 @@ const messages: Record<string, string> = {
   bad_oauth_callback: 'Chưa thể đăng nhập bằng Google. Thử lại hoặc dùng email và mật khẩu.',
   bad_oauth_state: 'Chưa thể đăng nhập bằng Google. Hãy bắt đầu đăng nhập lại.',
 };
-export function authErrorMessage(error: unknown, action: AuthAction): string {
+export function authErrorMessage(error: unknown, action: AuthAction, options: { googleAvailable?: boolean } = {}): string {
   const code = typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string' ? error.code : '';
+  if (action === 'signup' && code === 'over_email_send_rate_limit' && options.googleAvailable) return 'Hãy chọn Tiếp tục với Google';
   if (messages[code]) return messages[code];
   if (['provider_disabled', 'oauth_provider_not_supported'].includes(code) && action === 'google') return 'Đăng nhập Google hiện chưa bật. Bạn có thể dùng email và mật khẩu.';
   if (error instanceof TypeError || (error instanceof Error && error.name === 'AuthRetryableFetchError')) return 'Chưa kết nối được với dịch vụ đăng nhập. Kiểm tra mạng rồi thử lại.';
