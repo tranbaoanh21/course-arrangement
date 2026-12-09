@@ -71,7 +71,10 @@ export default function AuthScreen({ onAuthenticate, preview = false, onGoogleAu
 
             {onGoogleAuthenticate && (
               <div className="mt-7">
-                <button type="button" className="flex min-h-14 w-full items-center justify-center gap-3 rounded-lg border border-brand bg-brand px-4 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-brand-dark" disabled={Boolean(submitting)} onClick={handleGoogle}>
+                <p id="google-sign-in-recommendation" className="mb-3 rounded-lg bg-brand-soft px-3 py-2 text-center text-sm font-semibold leading-5 text-brand-fg">
+                  {t("Khuyến khích chọn “Tiếp tục với Google”")}
+                </p>
+                <button type="button" aria-describedby="google-sign-in-recommendation" className="flex min-h-14 w-full items-center justify-center gap-3 rounded-lg border border-brand bg-brand px-4 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-brand-dark" disabled={Boolean(submitting)} onClick={handleGoogle}>
                   <span className="grid size-8 shrink-0 place-items-center rounded-md bg-[#ffffff]" aria-hidden="true">
                     {submitting === 'google' ? <LoaderCircle size={20} className="animate-spin text-brand-fg" /> : <img src="/branding/google.svg" alt="" width="20" height="20" />}
                   </span>

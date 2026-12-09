@@ -135,6 +135,7 @@ export const english: Record<string, string> = {
   'Đăng ký để lưu lịch học theo từng học kỳ.': 'Create an account to save schedules for each semester.',
   'Đang mở…': 'Opening…',
   'Tiếp tục với Google': 'Continue with Google',
+  'Khuyến khích chọn “Tiếp tục với Google”': 'We recommend choosing “Continue with Google”',
   'Ở bản xem thử, nút Google mở tài khoản mẫu, không đăng nhập Google thật.': 'In this preview, Google opens a demo account, not a real Google sign-in.',
   'hoặc đăng nhập bằng email': 'or sign in with email',
   'hoặc đăng ký bằng email': 'or sign up with email',
